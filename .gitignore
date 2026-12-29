@@ -1,0 +1,18 @@
+# Logs & runtime state
+*.log
+prefs.json
+bridge-config.json
+workspace/
+
+# Downloaded binaries (installed dynamically via install.ps1)
+bin/deskdive.exe
+bin/deskdive.zip
+bin/LICENSE-*
+bin/NOTICE
+bin/THIRD_PARTY_LICENSES/
+
+# OS & editor junk
+.DS_Store
+Thumbs.db
+desktop.ini
+*.lnk
