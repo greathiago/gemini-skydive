@@ -122,7 +122,7 @@ if (-not $cfgObj.mcpServers) { $cfgObj | Add-Member -MemberType NoteProperty -Na
 $browserMcpScript = Join-Path $McpDir "browser-cdp-safe-mcp.mjs"
 $deskdiveEntry = [PSCustomObject]@{
     command = $DeskDiveExe
-    args    = @("mcp")
+    args    = @("mcp", "--headless")
 }
 $browserEntry = [PSCustomObject]@{
     command = "node"

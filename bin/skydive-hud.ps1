@@ -17,10 +17,13 @@ if (-not $createdNew) {
     exit 0
 }
 
-# --- Win32 Interop: global hotkeys + Win+H voice typing + foreground focus ---
+# --- Win32 Interop + Thread-Safe C# Process Streamer (immune to PS 5.1 Runspace thread crashes) ---
 Add-Type @"
 using System;
+using System.Collections.Concurrent;
+using System.Diagnostics;
 using System.Runtime.InteropServices;
+using System.Text;
 
 public static class SkydiveWin32 {
     [DllImport("user32.dll", SetLastError = true)]
@@ -49,6 +52,27 @@ public static class SkydiveWin32 {
         keybd_event(VK_H, 0, 0, UIntPtr.Zero);
         keybd_event(VK_H, 0, KEYEVENTF_KEYUP, UIntPtr.Zero);
         keybd_event(VK_LWIN, 0, KEYEVENTF_KEYUP, UIntPtr.Zero);
+    }
+}
+
+public sealed class SkydiveProcessRunner : IDisposable {
+    public readonly Process Proc;
+    public readonly ConcurrentQueue<string> OutQueue = new ConcurrentQueue<string>();
+    public readonly ConcurrentQueue<string> ErrQueue = new ConcurrentQueue<string>();
+
+    public SkydiveProcessRunner(ProcessStartInfo psi) {
+        Proc = new Process();
+        Proc.StartInfo = psi;
+        Proc.EnableRaisingEvents = true;
+        Proc.OutputDataReceived += (s, e) => { if (e.Data != null) OutQueue.Enqueue(e.Data); };
+        Proc.ErrorDataReceived  += (s, e) => { if (e.Data != null) ErrQueue.Enqueue(e.Data); };
+        Proc.Start();
+        Proc.BeginOutputReadLine();
+        Proc.BeginErrorReadLine();
+    }
+
+    public void Dispose() {
+        try { Proc.Dispose(); } catch {}
     }
 }
 "@
@@ -531,27 +555,13 @@ $sendAction = {
             }
         }
 
-        $proc = New-Object System.Diagnostics.Process
-        $proc.StartInfo = $psi
-        $proc.EnableRaisingEvents = $true
-
-        $outQ = $script:liveQueue
-        $errQ = $script:errQueue
-        $proc.add_OutputDataReceived({
-            param($s, $e)
-            if ($null -ne $e.Data) { $outQ.Enqueue($e.Data) }
-        })
-        $proc.add_ErrorDataReceived({
-            param($s, $e)
-            if ($null -ne $e.Data) { $errQ.Enqueue($e.Data) }
-        })
-
-        $proc.Start() | Out-Null
-        $proc.BeginOutputReadLine()
-        $proc.BeginErrorReadLine()
+        $runner = New-Object SkydiveProcessRunner($psi)
+        $script:liveQueue = $runner.OutQueue
+        $script:errQueue = $runner.ErrQueue
 
         $script:currentRun = [PSCustomObject]@{
-            Proc    = $proc
+            Runner  = $runner
+            Proc    = $runner.Proc
             Started = [DateTime]::UtcNow
             Model   = $Models[$script:modelIndex].Label
         }

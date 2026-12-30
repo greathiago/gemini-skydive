@@ -18,8 +18,10 @@ description: |
    - If CDP is unavailable (or the user's default browser is non-Chromium), fall back seamlessly to **`deskdive`** for visual screen control.
    - Prefer opening a fresh logged-in tab with `browser_open_tab` and closing it with `browser_close_tab` when done, rather than waking old hibernated tabs.
 3. **Native Windows apps, multi-app workflows, clicks, and OS shortcuts:**
-   - Use the **`deskdive`** MCP server (`desktop_observe`, `desktop_act`, `overlay_annotate`, `session_status`, `session_stop`).
+   - Use the **`deskdive`** MCP server (`desktop_observe`, `desktop_act`, `overlay_annotate`, `session_status`, `session_stop`), always configured with `--headless` so it never spawns DeskDive's legacy standalone pill.
    - Prefer `desktop_observe(include_image=false)` first when only checking active window/semantics, and `include_image=true` when visual layout is required.
+4. **Opening or restarting the Skydive HUD:**
+   - When the user asks to open, show, or restart Skydive / Skydive HUD, ALWAYS launch our WPF floating pill (`wscript.exe "$env:LOCALAPPDATA\gemini-skydive\bin\Launch-Skydive.vbs"` or fallback `$env:USERPROFILE\.t3\tools\deskdive\Launch-Skydive.vbs`). NEVER open DeskDive's built-in native HUD pill.
 
 ## 2. Standard Loop: Observe -> Plan -> Confirm -> Act -> Verify
 
